@@ -31,10 +31,19 @@ object ShizukuRunner {
         }
     }
 
-    /** Exécute une commande shell. @return true si code de sortie 0. */
+    /** Exécute une commande shell via Shizuku. @return true si code de sortie 0.
+     *  newProcess est masqué (privé) dans l'API : on y accède par réflexion. */
     fun exec(cmd: String): Boolean = try {
-        val p = Shizuku.newProcess(arrayOf("sh", "-c", cmd), null, null)
-        p.waitFor() == 0
+        val method = Shizuku::class.java.getDeclaredMethod(
+            "newProcess",
+            Array<String>::class.java,
+            Array<String>::class.java,
+            String::class.java
+        )
+        method.isAccessible = true
+        val process = method.invoke(null, arrayOf("sh", "-c", cmd), null, null)
+        val waitFor = process.javaClass.getMethod("waitFor")
+        (waitFor.invoke(process) as Int) == 0
     } catch (_: Throwable) {
         false
     }
