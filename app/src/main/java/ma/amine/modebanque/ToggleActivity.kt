@@ -15,8 +15,10 @@ class ToggleActivity : Activity() {
         val msg: String = if (BankModeController.isActive(this)) {
             RestoreScheduler.cancel(this)
             val err = BankModeController.disable(this)
-            if (err == null) "Mode banque OFF — pense à réactiver Sensors Off."
-            else "Erreur : $err"
+            if (err == null) {
+                Notifier.show(this, "Mode banque désactivé", "N'oublie pas de réactiver Sensors Off 🔒")
+                "Mode banque OFF"
+            } else "Erreur : $err"
         } else {
             val err = BankModeController.enable(this)
             if (err == null) {
