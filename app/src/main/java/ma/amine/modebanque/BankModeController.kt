@@ -76,21 +76,18 @@ object BankModeController {
             step = "restaure accessibilité"
             Settings.Secure.putString(cr, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, accServices)
             Settings.Secure.putInt(cr, Settings.Secure.ACCESSIBILITY_ENABLED, accEnabled)
-            step = "restaure tuiles"
-            if (qsTiles.isNotEmpty()) {
-                // Écriture immédiate, puis réécritures différées : après dev=1,
-                // Samsung ne ré-enregistre la tuile dév qu'au bout d'un instant et
-                // re-dépouille la liste entre-temps. On la réaffirme à 1,2 / 2,5 / 4 s.
-                Settings.Secure.putString(cr, QS_TILES, qsTiles)
-                val appCr = ctx.applicationContext.contentResolver
+            step = "restaure tuile Sensors Off (Shizuku)"
+            if (qsTiles.contains("DevelopmentTiles\$SensorsOff") && ShizukuRunner.hasPermission()) {
+                // God mode : via Shizuku (privilèges shell), on ré-ajoute la tuile dév
+                // par la commande système officielle `cmd statusbar add-tile` — SystemUI
+                // l'accepte et la garde, contrairement à une écriture brute de la liste.
+                // Petit délai : laisser Samsung ré-enregistrer la tuile après dev=1.
                 Thread {
                     try {
-                        Thread.sleep(1200)
-                        Settings.Secure.putString(appCr, QS_TILES, qsTiles)
-                        Thread.sleep(1300)
-                        Settings.Secure.putString(appCr, QS_TILES, qsTiles)
                         Thread.sleep(1500)
-                        Settings.Secure.putString(appCr, QS_TILES, qsTiles)
+                        ShizukuRunner.exec(
+                            "cmd statusbar add-tile 'com.android.settings/.development.qstile.DevelopmentTiles\$SensorsOff'"
+                        )
                     } catch (_: Exception) {
                     }
                 }.start()
